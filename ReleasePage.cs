@@ -11,7 +11,7 @@ namespace NewComicsDay
         public string Number { get; set; }
     }
 
-    /// <summary>The parts of Image's new releases page that the widget shows.</summary>
+    /// <summary>The parts of one week's releases page that the widget uses.</summary>
     public class ReleasePage
     {
         // To follow another series, add a line: the name to display, and a pattern for
@@ -32,8 +32,15 @@ namespace NewComicsDay
         static readonly Regex ReleaseTitle = new Regex(
             @"<a\s+href=""[^""]*/comics/releases/[^""]+""\s*>\s*<span[^>]*>([^<]+)</span>", RegexOptions.IgnoreCase);
 
+        // The site shows this button only while it has a later week to offer.
+        static readonly Regex NextWeekButton = new Regex(
+            @"<a\s+href=""([^""]+)""[^>]*>\s*Next Week\s*</a>", RegexOptions.IgnoreCase);
+
         public DateTime Date { get; private set; }
         public List<Issue> Issues { get; private set; }
+
+        /// <summary>Where the Next Week button leads, or null when the page doesn't have one.</summary>
+        public string NextWeekLink { get; private set; }
 
         static KeyValuePair<string, Regex> Follow(string name, string spelling)
         {
@@ -67,8 +74,10 @@ namespace NewComicsDay
                 }
             }
 
+            Match next = NextWeekButton.Match(html);
             return new ReleasePage
             {
+                NextWeekLink = next.Success ? WebUtility.HtmlDecode(next.Groups[1].Value) : null,
                 Date = NearestDate(int.Parse(heading.Groups[1].Value), int.Parse(heading.Groups[2].Value), today),
                 Issues = issues
             };
